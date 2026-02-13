@@ -1,27 +1,45 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { PREVIEW_COOKIE, PREVIEW_BYPASS_ROUTES } from '@/lib/preview/types';
 
 /**
- * Middleware: correlation ID injection for distributed tracing.
+ * Middleware: Preview Gate + Correlation ID
  *
- * No route protection needed on the hub — all protected content
- * lives on portal subdomains (vendor, district, parent).
- * The hub only protects /api/* routes that require auth.
+ * All public routes are gated behind a preview cookie.
+ * Sales reps share magic links (/p/code) that set the cookie.
+ * Without the cookie, visitors see /coming-soon.
  */
 export function middleware(request: NextRequest) {
-  const requestHeaders = new Headers(request.headers);
+  const { pathname } = request.nextUrl;
 
-  // Add correlation ID for distributed tracing
+  // ── Correlation ID ──────────────────────────────────────
+  const requestHeaders = new Headers(request.headers);
   const correlationId =
     request.headers.get('x-correlation-id') || crypto.randomUUID();
   requestHeaders.set('x-correlation-id', correlationId);
 
+  // ── Preview Gate ────────────────────────────────────────
+  const isBypassed = PREVIEW_BYPASS_ROUTES.some((route) =>
+    pathname.startsWith(route)
+  );
+
+  if (!isBypassed) {
+    const previewCookie = request.cookies.get(PREVIEW_COOKIE)?.value;
+
+    if (!previewCookie) {
+      const comingSoonUrl = new URL('/coming-soon', request.url);
+      const response = NextResponse.redirect(comingSoonUrl);
+      response.headers.set('x-correlation-id', correlationId);
+      return response;
+    }
+  }
+
+  // ── Pass through ────────────────────────────────────────
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });
 
   response.headers.set('x-correlation-id', correlationId);
-
   return response;
 }
 
