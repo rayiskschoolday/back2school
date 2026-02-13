@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Poppins, Roboto } from 'next/font/google';
+import { Providers } from '@/components/Providers';
 import './globals.css';
 
 const poppins = Poppins({
@@ -29,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${poppins.variable} ${roboto.variable} antialiased`}>
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

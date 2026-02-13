@@ -1,9 +1,10 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import { ShieldCheck } from 'lucide-react';
 import type { PortalId } from '@/lib/config/domains';
 
@@ -12,6 +13,12 @@ const PORTAL_LABELS: Record<string, string> = {
   district: 'District Leader',
   parent: 'Parent / Guardian',
 };
+
+/** Demo credentials hint — shown only in development */
+const DEMO_ACCOUNTS = [
+  { email: 'demo@mathmaster.com', role: 'Vendor' },
+  { email: 'admin@springfield.k12.us', role: 'District' },
+];
 
 export default function LoginPage() {
   return (
@@ -35,25 +42,49 @@ function LoginSkeleton() {
 function LoginContent() {
   const searchParams = useSearchParams();
   const portal = searchParams.get('portal') as PortalId | null;
+  const callbackUrl = searchParams.get('callbackUrl') || undefined;
   const portalLabel = portal ? PORTAL_LABELS[portal] : null;
   const error = searchParams.get('error');
 
-  const handleKeycloakLogin = () => {
-    // TODO: Integrate NextAuth signIn('keycloak', { callbackUrl })
-    // The callback URL should redirect to the correct portal subdomain
-    const callbackUrl = portal
-      ? `${window.location.origin}/api/auth/callback/redirect?portal=${portal}`
-      : window.location.origin;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-    // For now, redirect to Keycloak directly
-    // signIn('keycloak', { callbackUrl });
-    console.log('Keycloak login → callback:', callbackUrl);
+  // Build the redirect URL that NextAuth's redirect callback will parse
+  const buildCallbackUrl = () => {
+    if (callbackUrl) return callbackUrl;
+    if (portal) return `/login?portal=${portal}`;
+    return '/';
+  };
+
+  const handleCredentialsLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      await signIn('credentials', {
+        email,
+        password,
+        callbackUrl: buildCallbackUrl(),
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeycloakLogin = () => {
+    signIn('keycloak', { callbackUrl: buildCallbackUrl() });
   };
 
   const handleGoogleLogin = () => {
-    // TODO: Integrate NextAuth signIn('google', { callbackUrl })
-    console.log('Google login');
+    signIn('google', { callbackUrl: buildCallbackUrl() });
   };
+
+  const fillDemo = (demoEmail: string) => {
+    setEmail(demoEmail);
+    setPassword('demo123');
+  };
+
+  const isDev = process.env.NODE_ENV === 'development';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background to-selago/30 px-4">
@@ -79,20 +110,27 @@ function LoginContent() {
 
           {portalLabel && (
             <p className="mt-2 text-center text-sm text-muted-foreground">
-              Signing in as <span className="font-medium text-foreground">{portalLabel}</span>
+              Signing in as{' '}
+              <span className="font-medium text-foreground">{portalLabel}</span>
             </p>
           )}
 
           {error && (
             <div className="mt-4 rounded-lg bg-error-50 p-3 text-sm text-error-700">
-              {error === 'OAuthCallback' && 'Authentication failed. Please try again.'}
-              {error === 'SessionRequired' && 'Please sign in to continue.'}
-              {!['OAuthCallback', 'SessionRequired'].includes(error) && 'An error occurred.'}
+              {error === 'OAuthCallback' &&
+                'Authentication failed. Please try again.'}
+              {error === 'SessionRequired' &&
+                'Please sign in to continue.'}
+              {error === 'CredentialsSignin' &&
+                'Invalid email or password.'}
+              {!['OAuthCallback', 'SessionRequired', 'CredentialsSignin'].includes(
+                error
+              ) && 'An error occurred.'}
             </div>
           )}
 
           <div className="mt-6 space-y-3">
-            {/* Keycloak SSO */}
+            {/* Keycloak SSO — shown when configured (production) */}
             <button
               onClick={handleKeycloakLogin}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-primary/90"
@@ -135,9 +173,64 @@ function LoginContent() {
               </svg>
               Continue with Google
             </button>
+
+            {/* Dev-mode credentials form */}
+            {isDev && (
+              <>
+                <div className="flex items-center gap-3">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-xs text-muted-foreground">
+                    dev mode
+                  </span>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+
+                <form onSubmit={handleCredentialsLogin} className="space-y-3">
+                  <input
+                    type="email"
+                    placeholder="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-lg border bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    required
+                    data-testid="email-input"
+                  />
+                  <input
+                    type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-lg border bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    required
+                    data-testid="password-input"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full rounded-full border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                    data-testid="credentials-login-btn"
+                  >
+                    {isLoading ? 'Signing in...' : 'Sign in with credentials'}
+                  </button>
+                </form>
+
+                {/* Quick-fill buttons */}
+                <div className="flex flex-wrap gap-2">
+                  {DEMO_ACCOUNTS.map((acct) => (
+                    <button
+                      key={acct.email}
+                      type="button"
+                      onClick={() => fillDemo(acct.email)}
+                      className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {acct.role}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Don't have an account */}
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
             <Link
@@ -149,7 +242,6 @@ function LoginContent() {
           </p>
         </div>
 
-        {/* Trust indicator */}
         <p className="mt-6 text-center text-xs text-muted-foreground">
           Protected by FERPA-compliant authentication
         </p>

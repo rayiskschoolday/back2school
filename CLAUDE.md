@@ -58,10 +58,10 @@ User clicks "Sign In" on any persona card
 ```
 /app
   page.tsx                    # Landing page (3 persona cards)
-  layout.tsx                  # Root layout (Poppins + Roboto fonts)
+  layout.tsx                  # Root layout (Poppins + Roboto, SessionProvider)
   globals.css                 # Tailwind + CSS custom properties
   /(auth)
-    /login/page.tsx           # Centralized Keycloak login
+    /login/page.tsx           # Centralized login (Keycloak + Google + dev credentials)
   /(marketing)
     layout.tsx                # Marketing shell (header + footer)
     /about, /privacy, /terms, /trust
@@ -69,11 +69,22 @@ User clicks "Sign In" on any persona card
     layout.tsx                # Marketplace shell
     page.tsx                  # Browse vendors
   /api
+    /auth/[...nextauth]       # NextAuth API routes (session, callback, CSRF)
     /health/route.ts          # Health check
 
-/components/                  # (add as needed)
-/lib/config/                  # SSOT configs (brand, personas, domains)
+/components/
+  Providers.tsx               # SessionProvider wrapper
+/lib/
+  /auth/
+    auth.ts                   # NextAuth instance (signIn, signOut, auth)
+    auth.config.ts            # Providers, callbacks, portal redirect logic
+  /config/
+    brand.ts                  # Brand tokens (SSOT)
+    personas.ts               # Persona cards (uses portalUrl)
+    domains.ts                # Portal subdomain routing
 /public/                      # Logos, favicon
+/docs/
+  DEVOPS_HANDOFF.md           # Infrastructure requirements for DevOps team
 ```
 
 ---
@@ -83,11 +94,43 @@ User clicks "Sign In" on any persona card
 ```bash
 npm install
 npm run dev                   # http://localhost:3000
-
-# Run alongside vendor portal:
-# Terminal 1: cd back2school && npm run dev          (port 3000)
-# Terminal 2: cd FerrariEdTechVendorPortal && npm run dev -- -p 3001
 ```
+
+### Running Side-by-Side (all portals)
+
+```bash
+# Terminal 1: Platform hub (this repo)
+cd ~/back2school
+npm run dev                                    # → localhost:3000
+
+# Terminal 2: Vendor portal
+cd ~/FerrariEdTechVendorPortal
+npx next dev -p 3001                           # → localhost:3001
+
+# Terminal 3: District portal (when needed)
+cd ~/BPS
+npx next dev -p 3002                           # → localhost:3002
+```
+
+**How it works**: `lib/config/domains.ts` detects `NODE_ENV=development` and routes
+persona card "Get Started" links to `localhost:3001` (vendor), `localhost:3002` (district).
+No code changes needed in the vendor portal — just start it on port 3001.
+
+**Important**: Do NOT change the vendor portal's default port or code. The vendor portal
+still runs on port 3000 for its own tests and E2E specs. Port 3001 is only for
+side-by-side dev with back2school.
+
+### Auth in Development
+
+In dev mode (no Keycloak), a credentials form appears on `/login` with demo accounts:
+
+| Email | Role | Password |
+|-------|------|----------|
+| `demo@mathmaster.com` | Vendor | `demo123` |
+| `admin@springfield.k12.us` | District | `demo123` |
+
+After login, NextAuth's redirect callback reads the `?portal=` param and redirects to
+the correct portal's dashboard (e.g., `localhost:3001/overview` for vendors).
 
 **Commands:**
 ```bash
