@@ -1,0 +1,203 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =============================================================================
+   ANIMATIONS
+   ============================================================================= */
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* =============================================================================
+   UTILITY CLASSES
+   ============================================================================= */
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 0.3s ease-out forwards;
+  }
+
+  .animate-slide-in-bottom {
+    animation: slide-in-bottom 0.4s ease-out forwards;
+  }
+
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2;
+  }
+
+  .hover-scale {
+    @apply transition-transform duration-150 hover:scale-105 active:scale-95;
+  }
+}
+
+/* =============================================================================
+   SKELETON LOADING
+   ============================================================================= */
+
+@layer components {
+  .skeleton {
+    @apply bg-muted rounded animate-pulse;
+  }
+
+  .skeleton-text {
+    @apply skeleton h-4 w-full;
+  }
+
+  .skeleton-card {
+    @apply skeleton rounded-xl p-4;
+  }
+}
+
+/* =============================================================================
+   MOBILE
+   ============================================================================= */
+
+@media (max-width: 640px) {
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* =============================================================================
+   BRAND TOKENS — CSS Custom Properties
+   ============================================================================= */
+
+@layer base {
+  :root {
+    --primary: 238 76% 59%;
+    --primary-foreground: 0 0% 100%;
+
+    --accent: 26 93% 48%;
+    --accent-foreground: 0 0% 100%;
+
+    --gradient-blue: linear-gradient(228deg, #7679EC 0%, #096BB5 95%);
+    --gradient-orange: linear-gradient(228deg, #F5842E 18.87%, #DB6207 70.53%);
+
+    --background: 240 100% 98%;
+    --foreground: 208 46% 10%;
+
+    --card: 240 100% 98%;
+    --card-foreground: 208 46% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 208 46% 10%;
+
+    --secondary: 230 51% 96%;
+    --secondary-foreground: 208 46% 10%;
+
+    --muted: 230 51% 96%;
+    --muted-foreground: 233 37% 28%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 236 33% 88%;
+    --input: 236 33% 88%;
+    --ring: 238 76% 59%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 208 46% 10%;
+
+    --chart-1: 238 76% 59%;
+    --chart-2: 26 93% 48%;
+    --chart-3: 142 76% 36%;
+    --chart-4: 199 89% 48%;
+    --chart-5: 262 83% 58%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 208 46% 10%;
+    --foreground: 240 100% 98%;
+
+    --card: 233 37% 28%;
+    --card-foreground: 240 100% 98%;
+
+    --popover: 233 37% 28%;
+    --popover-foreground: 240 100% 98%;
+
+    --primary: 238 76% 59%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 233 37% 28%;
+    --secondary-foreground: 240 100% 98%;
+
+    --muted: 233 37% 28%;
+    --muted-foreground: 234 13% 81%;
+
+    --accent: 26 93% 48%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 62% 40%;
+    --destructive-foreground: 240 100% 98%;
+
+    --border: 233 37% 28%;
+    --input: 233 37% 28%;
+    --ring: 238 76% 59%;
+
+    --chart-1: 238 76% 65%;
+    --chart-2: 26 93% 55%;
+    --chart-3: 142 76% 46%;
+    --chart-4: 199 89% 58%;
+    --chart-5: 262 83% 68%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body), 'Roboto', system-ui, sans-serif;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading), 'Poppins', system-ui, sans-serif;
+  }
+}
